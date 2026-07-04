@@ -51,16 +51,30 @@ The easiest way to program embedded systems on Windows is to use WSL. You can fo
     }
    ```
 
-    3. Now add a new folder to your VSCode project named `.vscode` and create a file inside called `settings.json`. Copy the following into that file: **TODO: double check this**
+    3. Now add a new folder to your VSCode project named `.vscode` and create a file inside called `settings.json`. Copy the following into that file:
     ```
     {
-       "clangd.detectExtensionConflicts": true,
-       "clangd.enable": true,
-       "clangd.enableCodeCompletion": true,
-       "clangd.enableHover": true
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "C_Cpp.autocomplete": "disabled",
+        "C_Cpp.formatting": "disabled",
+        "C_Cpp.errorSquiggles": "disabled",
+
+        "clangd.arguments": [
+            "--background-index",
+            "--clang-tidy",
+            "--compile-commands-dir=${workspaceFolder}/build/dev",
+            "--header-insertion=never",
+            "--config-fragment=CompileFlags: { Remove: [-fanalyzer] }"
+        ],
+        "clangd.onConfigChanged": "restart",
+        "clangd.enable": true,
+        "clangd.enableCodeCompletion": true,
+        "clangd.detectExtensionConflicts": true,
+        "clangd.enableHover": true
     }
     ```
 
     4. Finally, reopen the command palette and run "clangd: Download Language Server". Once its done, you may see a large number of red squiggly errors in the code. Don't worry about these for now, as they will all go away once you compile the code for the first time.
+        1. If you get errors indicating that vscode cannot find the clangd server, you can add the line `"clangd.path": <insert_clangd_path>` to your settings.json as well.
 
 4. Once you are done, you can also optionally install the following extensions: Python, Pylance, CMake
