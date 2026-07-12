@@ -14,7 +14,7 @@ Remember that the subteam leads are here to help! Always feel free to reach out 
 > Reminder for Windows users: make sure to run all commands through WSL, not through Windows PowerShell.
 
 # Part 1
-TODO
+TODO (link to old C onboarding, I think it's pretty good).
 
 # Part 2 
 
@@ -83,6 +83,7 @@ To actually receive the data, you will need a serial port terminal emulator like
 * homebrew (macOS): `brew install picocom`
 * apt (Ubuntu/WSL): `sudo apt update && sudo apt install picocom`
 * dnf (Fedora): `sudo dnf install picocom`
+
 The stm32 is configured to use a baud rate of 115200, so you can connect to the device by using the command picocom /dev/tty<INSERT SERIAL PORT> -b 115200. To figure out what serial port you are connected to, use `ls /dev/tty*` (`ls /dev/tty.*` on macOS) to see a list of options. If you are not sure which option is the stm32, you can also try unplugging it and rerunning the command (and seeing which serial port disappears from the list).
 When you are connected to the correct port and baud rate, you should see the data you are sending over uart in your terminal. You can use "ctrl-a ctrl-x" to exit picocom. While in picocom, you can also type characters, which will be transmitted over UART to the nucleo board. 
 
@@ -112,3 +113,20 @@ In this section, you will be writing a simple SPI driver to communicate with the
 7. Get a nucleo board and a sparkfun 18020 eval board, wire up the sensor to SPI1 on the nucleo (feel free to ask for help with this part), and then demonstrate that the code you wrote in part 5 works as intended to either software lead.
 
 With that, you've finished onboarding section 2! Congratulations!
+
+# Part 3
+In this part, we will be continuing with the LSM6DSO driver and getting it integrated with FreeRTOS. By the end, you should be comfortable with the following things:
+
+1. FreeRTOS tasks + message queues
+2. RTOS fundamentals
+3. HAL Interrupts
+
+For the most part, we will be loosely following along with the official FreeRTOS beginner's guide, which some special twists. With that, here are the steps!
+
+1. To start off, familiarize yourself with real-time operating systems (RTOS). A great video for understanding why/where RTOS's are helpful is this (TODO). Afterwards, FreeRTOS has this excellent guide on the basics: [RTOS Fundamentals](https://www.freertos.org/Documentation/01-FreeRTOS-quick-start/01-Beginners-guide/01-RTOS-fundamentals)
+
+2. Now, it's time to create our first task! All of the code for this section will be going in core/src/main.c. Follow along with the instructions [here](https://www.freertos.org/Documentation/02-Kernel/04-API-references/01-Task-creation/), and make a new task that for now just does nothing.
+
+3. Once we have our task setup, move the while loop code from part 2 into the task. In other words, your shared_main() method should just setup the LSM6DSO, initialize the task handles, and start the scheduler, while the code in your while loop should be moved into the task. Compile and flash your code, and verify that it still works correctly.
+
+TODO: SPI interrupt mode and using a message buffer.
