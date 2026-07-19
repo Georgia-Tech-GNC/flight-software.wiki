@@ -129,7 +129,7 @@ For the most part, we will be loosely following along with the official FreeRTOS
 1. To start off, familiarize yourself with real-time operating systems (RTOS). A great video for understanding why/where RTOS's are helpful is [this](https://www.youtube.com/watch?v=i_eU16X67qU). Afterwards, FreeRTOS has this excellent guide on the basics: [RTOS Fundamentals](https://www.freertos.org/Documentation/01-FreeRTOS-quick-start/01-Beginners-guide/01-RTOS-fundamentals)
 
 2. Now, it's time to create our first task and refactor our code to use the scheduler! All of the code for this section will be going in core/src/main.c. 
-    1. In FreeRTOS, a task is just a method with a specific signature. Below is a template for a minimal task that you should copy into main.c. Afterwards, add code to your task to print the pitch, yaw, and roll from the LSM6DSO over UART at regular 500ms intervals.
+    1. In FreeRTOS, a task is just a method with a specific signature. Below is a template for a minimal task that you should copy into main.c. Afterwards, add code to your task to print the pitch, yaw, and roll from the LSM6DSO over UART at regular 250ms intervals.
 
     ```
     void my_task(void *pvParameters) {
@@ -165,6 +165,47 @@ For the most part, we will be loosely following along with the official FreeRTOS
 
     3. Compile and flash your code, and verify that everything works correctly.
 
-3. While our system currently only has one task and doesn't particularly need to be optimized, now is a good time to think about how task scheduling works. A useful method for this is [ulTaskGetIdleRunTimePercent](https://www.freertos.org/Documentation/02-Kernel/04-API-references/03-Task-utilities/00-Task-utilities#ultaskgetidleruntimepercent), which will return the percentage of time the kernel spends idling. Note that this value is returned as an integer (rounded down), which for our purposes is plenty precise enough. You may notice that the documentation requires that `portCONFIGURE_TIMER_FOR_RUN_TIME_STATS` and `portGET_RUN_TIME_COUNTER_VALUE` are defined; these have already been implemented for you in targets/Nucleo-h723zg/Core/Inc/FreeRTOSConfig.h and targets/Nucleo-h723zg/Core/Inc/main.c and you do not need to modify either.
+3. While our system currently only has one task and doesn't particularly need to be optimized, now is a good time to think about how task scheduling works. A useful method for this is the [ulTaskGetIdleRunTimePercent](https://www.freertos.org/Documentation/02-Kernel/04-API-references/03-Task-utilities/00-Task-utilities#ultaskgetidleruntimepercent) family, which will return the percentage of time the kernel spends doing various things. Using it, we can write the following helper method to calculate the rough percentage of time we spend in this task:
 
-    Go ahead and modify your task so that this percentage is reported over UART every iteration (along with the other stuff).
+    ```
+    float get_task_active_percent(void) {
+        float run_time = (float)ulTaskGetRunTimeCounter(xTaskGetCurrentTaskHandle());
+        float idle_time = (float)ulTaskGetIdleRunTimeCounter();
+        return run_time / (idle_time + run_time);
+    }
+    ``` 
+
+    1. Go ahead and modify your task so that this percentage is reported over UART every iteration (along with the other stuff). On our system, this task makes up ~2.4% of the runtime, which means that each individual iteration takes around 6ms. Your runtime percentage should be similar as well. 
+
+    2. A good question to ask yourself at this point is what a reasonable run time _should_ be. The stm32h725 nucleo has a default clock speed of 192Mhz in the environment you are using (and it can be scaled up to 550Mhz). So in 5ms that means that the chip can perform almost 1 million operations (which is hopefully many more operations that your code actually requires). So something is clearly off. 
+
+    3. As you may have guessed by now, the real bottleneck here isn't the CPU itself, but rather the peripherals. Assuming that you are transmiting ~60 bytes over UART, that alone takes around 5ms at a baud rate rate of 152,000 bits/second (don't forget that each byte sent over UART also requires additional start/stop bits)! The much faster SPI interface (clocked at 750KHz) takes around a 10th of a second, and the code itself requires only a miniscule amount of cpu time (on the order of microseconds). 
+
+4. To start off, let's offload the UART writes. As it stands, the H7 MCU does not require the CPU's active participation for sending messages over a peripheral; the actual logic is handled by a dedicated UART controller. The only thing the CPU is needed for is to give the controller the next byte to send at the appropriate times (if you want to get even more complex, there are special DMA controllers that can offload even this job from the CPU). For our purposes however, we will stick to the simpler interrupt-based routine. 
+
+    1. Swap out your `HAL_UART_Transmit(...)` calls for `HAL_UART_Transmit_IT()`, which has the exact same parameters but no max timeout. Compile and run your code again. You should see a significantly lower utilization percentage (ours is around 0.06%). This works because the IT version of HAL calls are non-blocking. They signal the UART controller to begin, and then trigger a hardware interrupt when the controller is ready for the next byte. The interrupt quickly takes control of the processor, sends the byte, and then returns control of the processor. This returns most of our CPU bandwidth to the scheduler, allowing us to do more things at once.
+
+5. Now let's try to push our performance even more. The LSM6DSO datasheet claims that it supports reads at up to 12Khz with the right settings. In our case, let's try reading it at a somewhat more conservative 500Hz rate instead. Since the UART channel can't keep up at this frequency so that you read the IMU values at 500Hz, and then print out the average reported values (along with the task scheduling percent) only once a second. Note that you can get the current time-since-start in milliseconds using `xTaskGetTickCount()`. On our system, this caused our run-time percentage to spike to ~5%. 
+
+6. As you might have guessed, we can improve this dramatically by swapping our SPI reads to use interrupts as well. 
+    1. To start off, let's add bulk read support to our driver. While looking through the LSM6DSO datasheet, you might have noticed that you can read multiple incrementing register addresses in a single SPI transfer. Conveniently for us, the pitch/roll/yaw rates happen to also be in consecutive incrementing registers. With this in mind, modify your task code so that you can bulk reads all 3 fields (yaw, pitch, and roll) in a single HAL_SPI_TransmitReceive() call (technically you should add this support to your driver, but to keep things simple for the purpose of onboarding you can just code the logic directly into your task). As a hint, you should transmit a total of 7 bytes (the first of which will be the address of the first register you want to read and the next 6 can be garbage). Similarly, you will receive back 7 bytes (the first of which will be garbage and the next 6 of which will be actual data). Once you have done this, test your code to make sure everything still works correctly.
+
+    2. Now let's add support for sending this data via interrupt. Swap the `HAL_SPI_TransmitReceive()` method for `HAL_SPI_TransmitReceive_IT()`. Unlike the UART interrupt, the SPI interrupt is somewhat more complicated since we need to actually know when we have received the data. We will handle this via callbacks and event notifications. 
+
+    3. Firstly, let's set up the callback. The HAL conveniently provides this method, which will automatically get called when the SPI send is done. Copy it into your main.c file:
+
+    ```
+    void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
+        if (hspi->Instance == hspi1.Instance) {
+            // Transfer complete
+        }
+    }
+    ```
+
+    4. Now we need to let the task know that the transfer is complete. The simplest way to handle this is using a [direct-to-task notification](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/01-Task-notifications). In our case, we will use the methods [`xTaskNotifyWait()`](https://freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/08-xTaskNotifyWait) inside our task to yield back to the scheduler until the data has been transferred, and then use [xTaskNotifyFromISR](https://www.freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/07-xTaskNotifyFromISR) inside the callback (which runs from an interrupt service routine, or ISR) to notify our task that the transfer is complete. Use the `eNoAction` mode since we don't need to set any notification bits. Make sure to use the documentation and examples! This part can be a bit complex, so don't give up and ask for help if you need it!
+
+7. Once you implement this, test your code again. In our case, our total task runtime percent hovers around 1%. Your code should have a similar performance, but may vary slightly depending on implementation details. Once you are confident that your code is running correctly, submit a new PR to the project/onboarding branch and verify that you pass all of the CI checks. Then demonstrate that your code performs correctly to either software lead.
+
+
+Congrats! You have officially completed the GNC software onboarding!
+
