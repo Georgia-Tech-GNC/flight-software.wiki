@@ -32,9 +32,12 @@ The only deliverable for this project is to complete part C, which involves subm
 
 This section is a brief introduction to CMake and the STM32CubeProgrammer utility tool. You will need an stm32h723 nucleo board and a compatible cable. Please ask either software lead for one, as we have many available to loan out. Then follow the instructions.
 
+
+
 1. This repository is compiled using CMake. You can read a bit about how CMake work here: TODO. To make things easy, this repo has a "dev" preset already set up. If you are curious as to what settings this preset actually does, feel free to take a look at CMakePresets.json.
-    1. Start by configuring the build using this command: `cmake --preset dev`. You will need to rerun this command every time you modify a CMake File (like when you add new .c files to the codebase). That also includes when pulling changes or checking out new branches
-    2. To compile the codebase, use the command `cmake --build --preset dev`. If everything works, you should see a new folder called build/dev, with a file called "flight-software.elf" inside. This is your compiled binary! (you can ignore the other files)
+    1. If you haven't already, pull the flight-software repository and checkout the `project/onboarding` branch. **_For the remainder of the onboarding project, we will be working exclusively within this branch_**.
+    2. Start by configuring the build using this command: `cmake --preset dev`. You will need to rerun this command every time you modify a CMake File (like when you add new .c files to the codebase). That also includes when pulling changes or checking out new branches
+    3. To compile the codebase, use the command `cmake --build --preset dev`. If everything works, you should see a new folder called build/dev, with a file called "flight-software.elf" inside. This is your compiled binary! (you can ignore the other files)
 
 > If you are having issues compiling the codebase for the first time, please ask for help. Dealing with dependency issues on different systems can be a hassle.
 
@@ -123,10 +126,45 @@ In this part, we will be continuing with the LSM6DSO driver and getting it integ
 
 For the most part, we will be loosely following along with the official FreeRTOS beginner's guide, which some special twists. With that, here are the steps!
 
-1. To start off, familiarize yourself with real-time operating systems (RTOS). A great video for understanding why/where RTOS's are helpful is this (TODO). Afterwards, FreeRTOS has this excellent guide on the basics: [RTOS Fundamentals](https://www.freertos.org/Documentation/01-FreeRTOS-quick-start/01-Beginners-guide/01-RTOS-fundamentals)
+1. To start off, familiarize yourself with real-time operating systems (RTOS). A great video for understanding why/where RTOS's are helpful is [this](https://www.youtube.com/watch?v=i_eU16X67qU). Afterwards, FreeRTOS has this excellent guide on the basics: [RTOS Fundamentals](https://www.freertos.org/Documentation/01-FreeRTOS-quick-start/01-Beginners-guide/01-RTOS-fundamentals)
 
-2. Now, it's time to create our first task! All of the code for this section will be going in core/src/main.c. Follow along with the instructions [here](https://www.freertos.org/Documentation/02-Kernel/04-API-references/01-Task-creation/), and make a new task that for now just does nothing.
+2. Now, it's time to create our first task and refactor our code to use the scheduler! All of the code for this section will be going in core/src/main.c. 
+    1. In FreeRTOS, a task is just a method with a specific signature. Below is a template for a minimal task that you should copy into main.c. Afterwards, add code to your task to print the pitch, yaw, and roll from the LSM6DSO over UART at regular 500ms intervals.
 
-3. Once we have our task setup, move the while loop code from part 2 into the task. In other words, your shared_main() method should just setup the LSM6DSO, initialize the task handles, and start the scheduler, while the code in your while loop should be moved into the task. Compile and flash your code, and verify that it still works correctly.
+    ```
+    void my_task(void *pvParameters) {
+         UNUSED(pvParameters); // Silence warnings related to pvParameters
+    
+        // Tasks are expected to run forever and never return
+        while (true) {
+            // Insert business logic here
+            
+            // Indicate to the scheduler to halt this task and resume after 500ms
+            vTaskDelay(pdMS_TO_TICKS(500));
+        }
+    }
+    ```
+   
+    2. Now that we have a task, let's remove the while loop from our main method and refactor it so that the application logic is handled exclusively by your task. In general, your main method should look like the template shown below. To "register" your task with the scheduler, use the method [`xTaskCreateStatic`](https://freertos.org/Documentation/02-Kernel/04-API-references/01-Task-creation/02-xTaskCreateStatic). 4096 bytes is a fairly conservative stack size to use for now. Give the task priority 1 so that it isn't preempted by the (zero priority) idle task.
 
-TODO: SPI interrupt mode and using a message buffer.
+    ```
+    int main() {
+        HAL_TIM_Base_Start(&htim2);
+        
+        // Initialize your LSM6DSO sensor
+        // ...
+
+        // Create the task
+        TaskHandle_t my_task_handle = xTaskCreateStatic(...);
+        // if "my_task_handle" is none, something is wrong with the parameters you passed to xTaskCreateStatic
+
+        // Start the scheduler. This method will never exit (it replaces the while(true) loop)
+        vTaskStartScheduler();
+    }
+    ```
+
+    3. Compile and flash your code, and verify that everything works correctly.
+
+3. While our system currently only has one task and doesn't particularly need to be optimized, now is a good time to think about how task scheduling works. A useful method for this is [ulTaskGetIdleRunTimePercent](https://www.freertos.org/Documentation/02-Kernel/04-API-references/03-Task-utilities/00-Task-utilities#ultaskgetidleruntimepercent), which will return the percentage of time the kernel spends idling. Note that this value is returned as an integer (rounded down), which for our purposes is plenty precise enough. You may notice that the documentation requires that `portCONFIGURE_TIMER_FOR_RUN_TIME_STATS` and `portGET_RUN_TIME_COUNTER_VALUE` are defined; these have already been implemented for you in targets/Nucleo-h723zg/Core/Inc/FreeRTOSConfig.h and targets/Nucleo-h723zg/Core/Inc/main.c and you do not need to modify either.
+
+    Go ahead and modify your task so that this percentage is reported over UART every iteration (along with the other stuff).
