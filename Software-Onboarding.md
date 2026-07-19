@@ -34,7 +34,7 @@ This section is a brief introduction to CMake and the STM32CubeProgrammer utilit
 
 
 
-1. This repository is compiled using CMake. You can read a bit about how CMake work here: TODO. To make things easy, this repo has a "dev" preset already set up. If you are curious as to what settings this preset actually does, feel free to take a look at CMakePresets.json.
+1. This repository is compiled using CMake. You can read a bit about how CMake works [here](https://github-pages.ucl.ac.uk/research-computing-with-cpp/03cpp2/sec03CMakeBasics.html). To make things easy, this repo has a "dev" preset already set up. If you are curious as to what settings this preset actually does, feel free to take a look at CMakePresets.json.
     1. If you haven't already, pull the flight-software repository and checkout the `project/onboarding` branch. **_For the remainder of the onboarding project, we will be working exclusively within this branch_**.
     2. Start by configuring the build using this command: `cmake --preset dev`. You will need to rerun this command every time you modify a CMake File (like when you add new .c files to the codebase). That also includes when pulling changes or checking out new branches
     3. To compile the codebase, use the command `cmake --build --preset dev`. If everything works, you should see a new folder called build/dev, with a file called "flight-software.elf" inside. This is your compiled binary! (you can ignore the other files)
@@ -73,7 +73,7 @@ Note that the macros LED_GREEN_GPIO_Port and LED_GREEN_Pin aren't part of the HA
 
 3. Using the above helper methods, write a program in shared_main() that makes the green LED blink on and off forever. When you are done, recompile your code, flash it to the development board, and verify that the green led does in fact blink as intended.
 
-4. Now it's time for something more complicated, printing "hello world!". For this, we will be using the UART peripheral, which in this case has been configured to communicate directly with your computer. You can read more about how the UART protocol works here: TODO. Once again, here are some helpful methods that you may find useful:
+4. Now it's time for something more complicated, printing "hello world!". For this, we will be using the UART peripheral, which in this case has been configured to communicate directly with your computer. You can read more about how the UART protocol works [here](https://www.analog.com/en/resources/analog-dialogue/articles/uart-a-hardware-communication-protocol.html). Once again, here are some helpful methods that you may find useful:
 ```
 // Send some number of bytes over UART
 HAL_UART_Transmit(&huart3, <POINTER TO DATA TO SEND>, <DATA_SIZE_IN_BYTES>, HAL_MAX_DELAY);
@@ -96,7 +96,7 @@ When you are connected to the correct port and baud rate, you should see the dat
 
 In this section, you will be writing a simple SPI driver to communicate with the LSM6DSO IMU. This part is the only deliverable for part 2.
 
-1. For this project, you will be using the SPI peripheral. Since SPI is more complex than UART or GPIO pins, you should first read about this peripheral here: TODO.
+1. For this project, you will be using the SPI peripheral. Since SPI is more complex than UART or GPIO pins, you should first read about this peripheral [here](https://www.analog.com/en/resources/analog-dialogue/articles/introduction-to-spi-interface.html).
 
 2. You will be implementing the method stubs provided in core/inc/lsm6dso.h in the file core/src/lsm6dso.c. Note that a utility method, delay_us, has been provided for you. The helpful hints comment in core/src/main.c also provides some HAL methods that you may find useful.
 
@@ -120,9 +120,9 @@ With that, you've finished onboarding section 2! Congratulations!
 # Part 3
 In this part, we will be continuing with the LSM6DSO driver and getting it integrated with FreeRTOS. By the end, you should be comfortable with the following things:
 
-1. FreeRTOS tasks + message queues
+1. FreeRTOS tasks + notifications
 2. RTOS fundamentals
-3. HAL Interrupts
+3. Basics of HAL interrupts
 
 For the most part, we will be loosely following along with the official FreeRTOS beginner's guide, which some special twists. With that, here are the steps!
 
