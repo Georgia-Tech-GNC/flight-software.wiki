@@ -14,7 +14,9 @@ Remember that the subteam leads are here to help! Always feel free to reach out 
 > Reminder for Windows users: make sure to run all commands through WSL, not through Windows PowerShell.
 
 # Part 1
-TODO (link to old C onboarding, I think it's pretty good).
+Do exercise 1: [https://github.com/Georgia-Tech-GNC/software-onboarding](https://github.com/Georgia-Tech-GNC/software-onboarding)
+
+Todo: better instructions.
 
 # Part 2 
 
