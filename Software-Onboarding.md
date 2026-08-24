@@ -17,12 +17,12 @@ Remember that the subteam leads are here to help! Always feel free to reach out 
 Do exercise 1: [https://github.com/Georgia-Tech-GNC/software-onboarding](https://github.com/Georgia-Tech-GNC/software-onboarding)
 This exercise is just a recap of basic C language fundamentals, and **is required for all new members** (even if you already know C!). If you don't feel comfortable with C, don't worry! We have a lot of resources to help you learn (and feel free to ask a software lead for help):
 
-- In the linked repository above, lecture slide 1 (under the lecture slide folder) contains a very brief overview of C syntax.
-- General introduction to C syntax: [](https://www.learn-c.org/)
-- CS50 C course: [](https://cs50.harvard.edu/x/weeks/1/) (see weeks 1, 2, and 4, recommended if you have limited prior programming experience in any language)
-- C language reference (note that we use C23): [](https://www.cppreference.com/c/language)
-- Very brief intro to C syntax specifically for people that use python: [](https://realpython.com/c-for-python-programmers/)
-- A good resource specifically on C pointers (assuming you are already comfortable with basic syntax): [](https://github.com/jflaherty/ptrtut13/blob/master/md/pointers.md)
+- In the [linked repository above, lecture slide deck 1](https://github.com/Georgia-Tech-GNC/software-onboarding/blob/main/onboarding_slides/GNCSoftware01.pdf) contains a very brief overview of C syntax.
+- [General introduction to C syntax](https://www.learn-c.org/)
+- [CS50 C course (see weeks 1, 2, and 4, recommended if you have limited prior programming experience in any language)](https://cs50.harvard.edu/x/weeks/1/) 
+- [C language reference (note that we use C23)](https://www.cppreference.com/c/language)
+- [Very brief intro to C syntax specifically for people that use python](https://realpython.com/c-for-python-programmers/)
+- [A good resource specifically on C pointers, assuming you are already comfortable with basic syntax](https://github.com/jflaherty/ptrtut13/blob/master/md/pointers.md)
 
 # Part 2 
 
