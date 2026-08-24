@@ -64,7 +64,6 @@ The easiest way to program embedded systems on Windows is to use WSL. You can fo
             "--clang-tidy",
             "--compile-commands-dir=${workspaceFolder}/build/dev",
             "--header-insertion=never",
-            "--config-fragment=CompileFlags: { Remove: [-fanalyzer] }"
         ],
         "clangd.onConfigChanged": "restart",
         "clangd.enable": true,
