@@ -14,7 +14,7 @@ Remember that the subteam leads are here to help! Always feel free to reach out 
 > Reminder for Windows users: make sure to run all commands through WSL, not through Windows PowerShell.
 
 # Part 1
-Do exercise 1: [https://github.com/Georgia-Tech-GNC/software-onboarding](https://github.com/Georgia-Tech-GNC/software-onboarding)
+Do exercise 1: [https://github.com/Georgia-Tech-GNC/software-onboarding](https://github.com/Georgia-Tech-GNC/software-onboarding/tree/main/exercise_1)
 This exercise is just a recap of basic C language fundamentals, and **is required for all new members** (even if you already know C!). If you don't feel comfortable with C, don't worry! We have a lot of resources to help you learn (and feel free to ask a software lead for help):
 
 - In the [linked repository above, lecture slide deck 1](https://github.com/Georgia-Tech-GNC/software-onboarding/blob/main/onboarding_slides/GNCSoftware01.pdf) contains a very brief overview of C syntax.
