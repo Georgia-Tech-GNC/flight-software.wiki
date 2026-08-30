@@ -17,6 +17,8 @@ Remember that the subteam leads are here to help! Always feel free to reach out 
 Do exercise 1: [https://github.com/Georgia-Tech-GNC/software-onboarding](https://github.com/Georgia-Tech-GNC/software-onboarding/tree/main/exercise_1)
 This exercise is just a recap of basic C language fundamentals, and **is required for all new members** (even if you already know C!). If you don't feel comfortable with C, don't worry! We have a lot of resources to help you learn (and feel free to ask a software lead for help):
 
+> **Very important note:** If you are compiling code from the command line (which can be useful for debugging), you _**must**_ use c23. Other versions of C are not supported. You can ensure this by including the `-std=c23` flag in your compilation command. This is handled automatically when using the makefile.
+
 - In the [linked repository above, lecture slide deck 1](https://github.com/Georgia-Tech-GNC/software-onboarding/blob/main/onboarding_slides/GNCSoftware01.pdf) contains a very brief overview of C syntax.
 - [General introduction to C syntax](https://www.learn-c.org/)
 - [CS50 C course (see weeks 1, 2, and 4, recommended if you have limited prior programming experience in any language)](https://cs50.harvard.edu/x/weeks/1/) 
