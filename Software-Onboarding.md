@@ -177,7 +177,7 @@ For the most part, we will be loosely following along with the official FreeRTOS
 
     3. Compile and flash your code, and verify that everything works correctly.
 
-3. Once your task is working, let's try adding a second task. This task will simply blink the green LED on the board on and off at 250ms intervals. Create the task in the same place/way as the first task, and feel free to reuse code from part B of module 2. **Give this task priority 2**. Flash your code again, and you should now see the green LED blinking on and off while the UART continues to output the sensor values.
+3. Once your task is working, let's try adding a second task. This task will simply blink the green LED on the board on and off at 250ms intervals. Create the task in the same place/way as the first task, and feel free to reuse code from part B of module 2. **Give this task priority 1**. Flash your code again, and you should now see the green LED blinking on and off while the UART continues to output the sensor values.
 
 4. Suppose we now wanted to introduce some level of interaction to our application. In particular, suppose that instead of reading the IMU at a regular interval, we instead wanted to perform a read only when a user provides an input (in our case, when they send a newline (hit enter) over UART). One option could be to use `HAL_UART_Receive(huart, *pData, size, timeout)`, which, as the name might imply, halts execution until the user inputs the specified number of bytes. To start off, try to implement this behavior using this method. Flash your code and verify it works correctly. Specifically, ensure that when you open a UART connection to the STM32 data is only reported whenever you hit enter.
 
