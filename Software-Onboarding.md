@@ -157,7 +157,7 @@ For the most part, we will be loosely following along with the official FreeRTOS
     }
     ```
    
-    2. Now that we have a task, let's remove the while loop from our main method and refactor it so that the application logic is handled exclusively by your task. In general, your main method should look like the template shown below. To "register" your task with the scheduler, use the method [`xTaskCreateStatic`](https://freertos.org/Documentation/02-Kernel/04-API-references/01-Task-creation/02-xTaskCreateStatic). 4096 bytes is a fairly conservative stack size to use for now. Give the task priority 1 so that it isn't preempted by the (zero priority) idle task.
+    2. Now that we have a task, let's remove the while loop from our main method and refactor it so that the application logic is handled exclusively by your task. In general, your main method should look like the template shown below. To "register" your task with the scheduler, use the method [`xTaskCreateStatic`](https://freertos.org/Documentation/02-Kernel/04-API-references/01-Task-creation/02-xTaskCreateStatic). 4096 bytes is a fairly conservative stack size to use for now. **Give the task priority 2** (which will be important later).
 
     ```
     int main() {
@@ -168,55 +168,31 @@ For the most part, we will be loosely following along with the official FreeRTOS
 
         // Create the task
         TaskHandle_t my_task_handle = xTaskCreateStatic(...);
-        // if "my_task_handle" is none, something is wrong with the parameters you passed to xTaskCreateStatic
+        // if "my_task_handle" is null, something is wrong with the parameters you passed to xTaskCreateStatic
 
-        // Start the scheduler. This method will never exit (it replaces the while(true) loop)
+        // Start the scheduler. This method will never exit under our usage (it replaces the while(true) loop)
         vTaskStartScheduler();
     }
     ```
 
     3. Compile and flash your code, and verify that everything works correctly.
 
-3. While our system currently only has one task and doesn't particularly need to be optimized, now is a good time to think about how task scheduling works. A useful method for this is the [ulTaskGetIdleRunTimePercent](https://www.freertos.org/Documentation/02-Kernel/04-API-references/03-Task-utilities/00-Task-utilities#ultaskgetidleruntimepercent) family, which will return the percentage of time the kernel spends doing various things. Using it, we can write the following helper method to calculate the rough percentage of time we spend in this task:
+3. Once your task is working, let's try adding a second task. This task will simply blink the green LED on the board on and off at 250ms intervals. Create the task in the same place/way as the first task, and feel free to reuse code from part B of module 2. **Give this task priority 2**. Flash your code again, and you should now see the green LED blinking on and off while the UART continues to output the sensor values.
 
-    ```
-    float get_task_active_percent(void) {
-        float run_time = (float)ulTaskGetRunTimeCounter(xTaskGetCurrentTaskHandle());
-        float idle_time = (float)ulTaskGetIdleRunTimeCounter();
-        return run_time / (idle_time + run_time);
-    }
-    ``` 
+3. Suppose we now wanted to introduce some level of interaction to our application. In particular, suppose that instead of reading the IMU at a regular interval, we instead wanted to perform a read only when a user provides an input (in our case, when they send a newline (hit enter) over UART). One option could be to use `HAL_UART_RECEIVE(huart, *pData, size, timeout)`, which, as the name might imply, halts execution until the user inputs the specified number of bytes. To start off, try to implement this behavior using this method. Flash your code and verify it works correctly. Specifically, ensure that when you open a UART connection to the STM32 data is only reported whenever you hit enter.
 
-    1. Go ahead and modify your task so that this percentage is reported over UART every iteration (along with the other stuff). On our system, this task makes up ~2.4% of the runtime, which means that each individual iteration takes around 6ms. Your runtime percentage should be similar as well. 
+> Hint: instead of using vTaskDelay, repeatedly call HAL_UART_RECEIVE with size 1 and infinite timeout until the received byte (stored in *pData) is '\n'.
 
-    2. A good question to ask yourself at this point is what a reasonable run time _should_ be. The stm32h725 nucleo has a default clock speed of 192Mhz in the environment you are using (and it can be scaled up to 550Mhz). So in 5ms that means that the chip can perform almost 1 million operations (which is hopefully many more operations that your code actually requires). So something is clearly off. 
+5. As you might have guessed, blocking indefinitely within a task like this isn't a good design choice for an RTOS. In particular, you might notice that the LED stops blinking while the code is waiting for a newline input! The reason for this has to do with the task priorities we set. Try to reason about why this might happen and make sure you understand this behavior. A simple way to avoid this problem might be to swap the task priorities, but this could introduce new side effects, especially as we add other tasks (can you think about what such side effects might occur)? In general, we can do better, using hardware interrupts.
 
-    3. As you may have guessed by now, the real bottleneck here isn't the CPU itself, but rather the peripherals. Assuming that you are transmiting ~60 bytes over UART, that alone takes around 5ms at a baud rate rate of 152,000 bits/second (don't forget that each byte sent over UART also requires additional start/stop bits)! The much faster SPI interface (clocked at 750KHz) takes around a 10th of a second, and the code itself requires only a miniscule amount of cpu time (on the order of microseconds). 
+    1. If you have never used interrupts before, check out [this](https://ece353.engr.wisc.edu/firmware-basics/interrupts/) source for a primer.
+    2. Instead of using `HAL_UART_RECEIVE(huart, *pData, size, timeout)`, use `HAL_UART_RECEIVE_IT(huart, *pData, size)`. This method will **return immediately**, and schedule a hardware interrupt to be triggered when the the specified number of bytes is received. The interrupt will automatically call the method `HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)` when the interrupt is received. You will need to implement this method.
+    3. Inside the callback, start by double checking that the huart pointer is actually the uart handle you are using. This is technically not required here since we only have one UART channel configured anyway, but in a proper project it is critical that you do this because **the same callback will be used for ALL UART/SPI/etc. channels**.
+    4. Then, inside the callback, you can check if the received character is a newline. We will cover what to do in this case momentarily. However, if the character _isn't_ a newline, you can use `HAL_UART_RECEIVE_IT` from within the interrupt to schedule another interrupt to trigger when the user provides more data. You can chain these calls in consecutive interrupts indefinitely until the desired character is receives.
 
-4. To start off, let's offload the UART writes. As it stands, the H7 MCU does not require the CPU's active participation for sending messages over a peripheral; the actual logic is handled by a dedicated UART controller. The only thing the CPU is needed for is to give the controller the next byte to send at the appropriate times (if you want to get even more complex, there are special DMA controllers that can offload even this job from the CPU). For our purposes however, we will stick to the simpler interrupt-based routine. 
+6. Now we need a way to actually signal our task from the interrupt callback when the correct character is received. The simplest way to handle this is using a [direct-to-task notification](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/01-Task-notifications). In our case, we will use the methods [`xTaskNotifyWait()`](https://freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/08-xTaskNotifyWait) inside our task to yield back to the scheduler until a notification is received, and then use [xTaskNotifyFromISR](https://www.freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/07-xTaskNotifyFromISR) inside the callback (which runs from an interrupt service routine, or ISR) to notify our task that the desired character has been received. Use the `eNoAction` mode since we don't need to set any notification bits. Make sure to use the documentation and examples! This part can be a bit complex, so don't give up and ask for help if you need it!
 
-    1. Swap out your `HAL_UART_Transmit(...)` calls for `HAL_UART_Transmit_IT()`, which has the exact same parameters but no max timeout. Compile and run your code again. You should see a significantly lower utilization percentage (ours is around 0.06%). This works because the IT version of HAL calls are non-blocking. They signal the UART controller to begin, and then trigger a hardware interrupt when the controller is ready for the next byte. The interrupt quickly takes control of the processor, sends the byte, and then returns control of the processor. This returns most of our CPU bandwidth to the scheduler, allowing us to do more things at once.
-
-5. Now let's try to push our performance even more. The LSM6DSO datasheet claims that it supports reads at up to 12Khz with the right settings. In our case, let's try reading it at a somewhat more conservative 500Hz rate instead. Since the UART channel can't keep up at this frequency, you should read the IMU values at 500Hz, and then print out the average reported values (along with the task scheduling percent) only once a second. Note that you can get the current time-since-start in milliseconds using `xTaskGetTickCount()`. On our system, this caused our run-time percentage to spike to ~5%. 
-
-6. As you might have guessed, we can improve this dramatically by swapping our SPI reads to use interrupts as well. 
-    1. To start off, let's add bulk read support to our driver. While looking through the LSM6DSO datasheet, you might have noticed that you can read multiple incrementing register addresses in a single SPI transfer. Conveniently for us, the pitch/roll/yaw rates happen to also be in consecutive incrementing registers. With this in mind, modify your task code so that you can bulk reads all 3 fields (yaw, pitch, and roll) in a single HAL_SPI_TransmitReceive() call (technically you should add this support to your driver, but to keep things simple for the purpose of onboarding you can just code the logic directly into your task). As a hint, you should transmit a total of 7 bytes (the first of which will be the address of the first register you want to read and the next 6 can be garbage). Similarly, you will receive back 7 bytes (the first of which will be garbage and the next 6 of which will be actual data). Once you have done this, test your code to make sure everything still works correctly.
-
-    2. Now let's add support for sending this data via interrupt. Swap the `HAL_SPI_TransmitReceive()` method for `HAL_SPI_TransmitReceive_IT()`. Unlike the UART interrupt, the SPI interrupt is somewhat more complicated since we need to actually know when we have received the data. We will handle this via callbacks and event notifications. 
-
-    3. Firstly, let's set up the callback. The HAL conveniently provides this method, which will automatically get called when the SPI send is done. Copy it into your main.c file:
-
-    ```
-    void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
-        if (hspi->Instance == hspi1.Instance) {
-            // Transfer complete
-        }
-    }
-    ```
-
-    4. Now we need to let the task know that the transfer is complete. The simplest way to handle this is using a [direct-to-task notification](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/01-Task-notifications). In our case, we will use the methods [`xTaskNotifyWait()`](https://freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/08-xTaskNotifyWait) inside our task to yield back to the scheduler until the data has been transferred, and then use [xTaskNotifyFromISR](https://www.freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/07-xTaskNotifyFromISR) inside the callback (which runs from an interrupt service routine, or ISR) to notify our task that the transfer is complete. Use the `eNoAction` mode since we don't need to set any notification bits. Make sure to use the documentation and examples! This part can be a bit complex, so don't give up and ask for help if you need it!
-
-7. Once you implement this, test your code again. In our case, our total task runtime percent hovers around 1%. Your code should have a similar performance, but may vary slightly depending on implementation details. Once you are confident that your code is running correctly, submit a new PR to the project/onboarding branch and verify that you pass all of the CI checks. Then demonstrate that your code performs correctly to either software lead.
+7. Once you implement this, test your code again. You should see the LED blinking on and off without being interrupted, while the sensor data will be printed over UART only when user input is provided.
 
 
 Congrats! You have officially completed the GNC software onboarding!
