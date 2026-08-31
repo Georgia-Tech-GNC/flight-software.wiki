@@ -1,4 +1,4 @@
-Welcome to the GNC software onboarding guide!. Firstly, make sure to follow the instructions to [[setup your workstation | Setup Guide]], if you haven't already.
+Welcome to the GNC software onboarding guide! Firstly, make sure to follow the instructions to [[setup your workstation | Setup Guide]], if you haven't already.
 
 Onboarding will be split into 3 parts, to remain consistent with other subteams:
 * Part 1: C language fundamentals
@@ -6,7 +6,7 @@ Onboarding will be split into 3 parts, to remain consistent with other subteams:
 * Part 3: Using FreeRTOS + more advanced peripherals (interrupts)
 
 Note that since different people have different backgrounds, there are no hard timelines on each part of this project. 
-New members that are unfamiliar with C, for example, may find part 1 to be the most time consuming. 
+New members that are unfamiliar with C, for example, may find part 1 to be the most time-consuming. 
 For someone with no prior background with C or with embedded systems, a likely timeline would be to spend ~2 weeks on each part.
 
 Remember that the subteam leads are here to help! Always feel free to reach out to either of us if you have any questions or feel as though you are stuck. This is our first year with these new onboarding exercises, so any feedback is greatly appreciated.
@@ -36,7 +36,7 @@ This section is all about familiarizing yourself with using our codebase and wri
 2. Writing basic peripheral drivers
 3. Understanding the basic HAL interfaces for GPIO pins, UART, and SPI
 
-The only deliverable for this project is to complete part C, which involves submit a PR for a functioning LSM6DSO driver (more details below) that passes all of the CI checks and then demonstrating to either software lead that your code correctly reads/writes the appropriate registers when tested on a development board. However, since embedded programming can have a steep learning curve, we have included two optional (but highly recommended) prerequisite sections (sections A and B) to help you along the way. Feel free to ask with help for any of these sections, and good luck!
+The only deliverable for this project is to complete part C, which involves submitting a PR for a functioning LSM6DSO driver (more details below) that passes all of the CI checks and then demonstrating to either software lead that your code correctly reads/writes the appropriate registers when tested on a development board. However, since embedded programming can have a steep learning curve, we have included two optional (but highly recommended) prerequisite sections (sections A and B) to help you along the way. Feel free to ask for help for any of these sections, and good luck!
 
 ## Part A - Compiling and flashing code
 
@@ -45,8 +45,8 @@ This section is a brief introduction to CMake and the STM32CubeProgrammer utilit
 
 
 1. This repository is compiled using CMake. You can read a bit about how CMake works [here](https://github-pages.ucl.ac.uk/research-computing-with-cpp/03cpp2/sec03CMakeBasics.html). To make things easy, this repo has a "dev" preset already set up. If you are curious as to what settings this preset actually does, feel free to take a look at CMakePresets.json.
-    1. If you haven't already, pull the flight-software repository and checkout the `project/onboarding` branch. **_For the remainder of the onboarding project, we will be working exclusively within this branch_**.
-    2. Start by configuring the build using this command: `cmake --preset dev`. You will need to rerun this command every time you modify a CMake File (like when you add new .c files to the codebase). That also includes when pulling changes or checking out new branches
+    1. If you haven't already, pull the flight-software repository and check out the `project/onboarding` branch. **_For the remainder of the onboarding project, we will be working exclusively within this branch_**.
+    2. Start by configuring the build using this command: `cmake --preset dev`. You will need to rerun this command every time you modify a CMake File (like when you add new .c files to the codebase). That also includes when pulling changes or checking out new branches.
     3. To compile the codebase, use the command `cmake --build --preset dev`. If everything works, you should see a new folder called build/dev, with a file called "flight-software.elf" inside. This is your compiled binary! (you can ignore the other files)
 
 > If you are having issues compiling the codebase for the first time, please ask for help. Dealing with dependency issues on different systems can be a hassle.
@@ -100,7 +100,7 @@ To actually receive the data, you will need a serial port terminal emulator like
 The stm32 is configured to use a baud rate of 115200, so you can connect to the device by using the command picocom /dev/tty<INSERT SERIAL PORT> -b 115200. To figure out what serial port you are connected to, use `ls /dev/tty*` (`ls /dev/tty.*` on macOS) to see a list of options. If you are not sure which option is the stm32, you can also try unplugging it and rerunning the command (and seeing which serial port disappears from the list).
 When you are connected to the correct port and baud rate, you should see the data you are sending over uart in your terminal. You can use "ctrl-a ctrl-x" to exit picocom. While in picocom, you can also type characters, which will be transmitted over UART to the nucleo board. 
 
-> The codebase uses an embedded variant of the standard library called picolibc. By default, it doesn’t support 64-bit integers or floating point values when using the sprintf family of functions. Instead, in order to print floats you will have to multiply them by powers of 10 and cast to integers. It may be in your interest to create a helper method or macro that can convert a float into two integers (one for the whole part and one for the fractional part) that you can print separately (make sure to 0-pad the second integer if you want it to be formatted as a decimal)
+> The codebase uses an embedded variant of the standard library called newlib-nano. By default, it doesn’t support 64-bit integers or floating point values when using the sprintf family of functions. Instead, in order to print floats you will have to multiply them by powers of 10 and cast to integers. It may be in your interest to create a helper method or macro that can convert a float into two integers (one for the whole part and one for the fractional part) that you can print separately (make sure to 0-pad the second integer if you want it to be formatted as a decimal).
 
 5. Feel free to experiment with using UART, and move on to part C when you are ready.
 
@@ -116,12 +116,12 @@ In this section, you will be writing a simple SPI driver to communicate with the
     1. Ctrl-F is your friend
     2. You will be using the SPI interface, so feel free to ignore directions specific to the I2C interface.
     3. Section 5.1.2 provides some guidance you may find useful regarding how to read/write registers
-    4. Section 4.4.1 describes timing requirements for the SPI interface. We have already setup the SPI peripheral to handle most of these, but **you are responsible for handing the chip select (CS) pin yourself**.
+    4. Section 4.4.1 describes timing requirements for the SPI interface. We have already set up the SPI peripheral to handle most of these, but **you are responsible for handling the chip select (CS) pin yourself**.
     5. Sections 8 and 9 provide a list of registers you can interact with.
 
 4. Implement all of the remaining stubs in core/src/lsm6dso.c. Feel free to add additional functionality and methods, but the items listed are the minimum you must implement.
 
-5. Write a simple demo in shared_main.c that shows off your driver working correctly. You are free to implement this however you want, as long as it is easy for a user to see that the all of the methods in lsm6dso.c are working correctly. Consider utilizing UART to print out values.
+5. Write a simple demo in shared_main.c that shows off your driver working correctly. You are free to implement this however you want, as long as it is easy for a user to see that all of the methods in lsm6dso.c are working correctly. Consider utilizing UART to print out values.
 
 6. When you are confident your code works correctly and compiles, submit a PR to this repository and make sure that it passes all of the CI checks. 
 
@@ -136,7 +136,7 @@ In this part, we will be continuing with the LSM6DSO driver and getting it integ
 2. RTOS fundamentals
 3. Basics of HAL interrupts
 
-For the most part, we will be loosely following along with the official FreeRTOS beginner's guide, which some special twists. With that, here are the steps!
+For the most part, we will be loosely following along with the official FreeRTOS beginner's guide, with some special twists. With that, here are the steps!
 
 1. To start off, familiarize yourself with real-time operating systems (RTOS). A great video for understanding why/where RTOS's are helpful is [this](https://www.youtube.com/watch?v=i_eU16X67qU). Afterwards, FreeRTOS has this excellent guide on the basics: [RTOS Fundamentals](https://www.freertos.org/Documentation/01-FreeRTOS-quick-start/01-Beginners-guide/01-RTOS-fundamentals)
 
@@ -179,16 +179,16 @@ For the most part, we will be loosely following along with the official FreeRTOS
 
 3. Once your task is working, let's try adding a second task. This task will simply blink the green LED on the board on and off at 250ms intervals. Create the task in the same place/way as the first task, and feel free to reuse code from part B of module 2. **Give this task priority 2**. Flash your code again, and you should now see the green LED blinking on and off while the UART continues to output the sensor values.
 
-3. Suppose we now wanted to introduce some level of interaction to our application. In particular, suppose that instead of reading the IMU at a regular interval, we instead wanted to perform a read only when a user provides an input (in our case, when they send a newline (hit enter) over UART). One option could be to use `HAL_UART_RECEIVE(huart, *pData, size, timeout)`, which, as the name might imply, halts execution until the user inputs the specified number of bytes. To start off, try to implement this behavior using this method. Flash your code and verify it works correctly. Specifically, ensure that when you open a UART connection to the STM32 data is only reported whenever you hit enter.
+4. Suppose we now wanted to introduce some level of interaction to our application. In particular, suppose that instead of reading the IMU at a regular interval, we instead wanted to perform a read only when a user provides an input (in our case, when they send a newline (hit enter) over UART). One option could be to use `HAL_UART_Receive(huart, *pData, size, timeout)`, which, as the name might imply, halts execution until the user inputs the specified number of bytes. To start off, try to implement this behavior using this method. Flash your code and verify it works correctly. Specifically, ensure that when you open a UART connection to the STM32 data is only reported whenever you hit enter.
 
-> Hint: instead of using vTaskDelay, repeatedly call HAL_UART_RECEIVE with size 1 and infinite timeout until the received byte (stored in *pData) is '\n'.
+> Hint: instead of using vTaskDelay, repeatedly call `HAL_UART_Receive` with size 1 and infinite timeout until the received byte (stored in *pData) is '\n'.
 
 5. As you might have guessed, blocking indefinitely within a task like this isn't a good design choice for an RTOS. In particular, you might notice that the LED stops blinking while the code is waiting for a newline input! The reason for this has to do with the task priorities we set. Try to reason about why this might happen and make sure you understand this behavior. A simple way to avoid this problem might be to swap the task priorities, but this could introduce new side effects, especially as we add other tasks (can you think about what such side effects might occur)? In general, we can do better, using hardware interrupts.
 
     1. If you have never used interrupts before, check out [this](https://ece353.engr.wisc.edu/firmware-basics/interrupts/) source for a primer.
-    2. Instead of using `HAL_UART_RECEIVE(huart, *pData, size, timeout)`, use `HAL_UART_RECEIVE_IT(huart, *pData, size)`. This method will **return immediately**, and schedule a hardware interrupt to be triggered when the the specified number of bytes is received. The interrupt will automatically call the method `HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)` when the interrupt is received. You will need to implement this method.
+    2. Instead of using `HAL_UART_Receive(huart, *pData, size, timeout)`, use `HAL_UART_Receive_IT(huart, *pData, size)`. This method will **return immediately**, and schedule a hardware interrupt to be triggered when the specified number of bytes is received. The interrupt will automatically call the method `HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)` when the interrupt is received. You will need to implement this method.
     3. Inside the callback, start by double checking that the huart pointer is actually the uart handle you are using. This is technically not required here since we only have one UART channel configured anyway, but in a proper project it is critical that you do this because **the same callback will be used for ALL UART/SPI/etc. channels**.
-    4. Then, inside the callback, you can check if the received character is a newline. We will cover what to do in this case momentarily. However, if the character _isn't_ a newline, you can use `HAL_UART_RECEIVE_IT` from within the interrupt to schedule another interrupt to trigger when the user provides more data. You can chain these calls in consecutive interrupts indefinitely until the desired character is receives.
+    4. Then, inside the callback, you can check if the received character is a newline. We will cover what to do in this case momentarily. However, if the character _isn't_ a newline, you can use `HAL_UART_Receive_IT` from within the interrupt to schedule another interrupt to trigger when the user provides more data. You can chain these calls in consecutive interrupts indefinitely until the desired character is received.
 
 6. Now we need a way to actually signal our task from the interrupt callback when the correct character is received. The simplest way to handle this is using a [direct-to-task notification](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/01-Task-notifications). In our case, we will use the methods [`xTaskNotifyWait()`](https://freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/08-xTaskNotifyWait) inside our task to yield back to the scheduler until a notification is received, and then use [xTaskNotifyFromISR](https://www.freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/07-xTaskNotifyFromISR) inside the callback (which runs from an interrupt service routine, or ISR) to notify our task that the desired character has been received. Use the `eNoAction` mode since we don't need to set any notification bits. Make sure to use the documentation and examples! This part can be a bit complex, so don't give up and ask for help if you need it!
 
