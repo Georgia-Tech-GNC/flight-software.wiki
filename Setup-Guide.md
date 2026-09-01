@@ -10,6 +10,9 @@ General list of required dependencies (see OS-specific instructions below).
 * Git
 * Python
 * OpenOCD
+* uv
+
+> After finishing the OS-specific instructions, please install uv using whichever method you prefer from their official site: [https://docs.astral.sh/uv/getting-started/installation/#standalone-installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer)
 
 ## Linux
 Installation commands for common distributions are given below. Installing on other distributions should be similar, up to differences with your package manager of choice.
